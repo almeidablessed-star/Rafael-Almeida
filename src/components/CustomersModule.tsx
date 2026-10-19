@@ -4,6 +4,7 @@ import { Customer, CustomerEvent } from '../types';
 import { formatDateBr, formatDayMonthOnly } from '../utils/formatters';
 import { useCurrency } from '../context/CurrencyContext';
 import { useCustomers } from '../context/CustomersContext';
+import { useAuth } from '../context/AuthContext';
 import { useDelayedDelete } from '../hooks/useDelayedDelete';
 import { compressImageFile } from '../utils/imageCompression';
 import { capitalizeFirstLetter } from '../utils/textCase';
@@ -51,6 +52,18 @@ export interface UniversalHoliday {
   messageTemplate: string;
 }
 
+// Os modelos citavam "Carula Cake" fixo (a confeitaria de teste), e toda
+// usuaria mandava esse nome para as clientes dela. Agora levam marcadores que
+// recebem o `nome_confeitaria` do perfil; sem nome, a frase fica sem citar
+// nenhum ("com a gente", ou o trecho some).
+function preencherConfeitaria(texto: string, nomeConfeitaria: string): string {
+  const nome = nomeConfeitaria.trim();
+  return texto
+    .replace(/\{com_confeitaria\}/g, nome ? ` com a ${nome}` : ' com a gente')
+    .replace(/\{da_confeitaria\}/g, nome ? ` da ${nome}` : '')
+    .replace(/\{na_confeitaria\}/g, nome ? ` na ${nome}` : '');
+}
+
 export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
   {
     id: 'h0',
@@ -58,7 +71,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-01-01',
     country: 'Universal',
     messageTemplate:
-      'Olá, {nome}! 🥂✨ Prepare-se para a virada de ano! Encomende o bolo da sua festa com a Carula Cake para começar o ano adoçado!',
+      'Olá, {nome}! 🥂✨ Prepare-se para a virada de ano! Encomende o bolo da sua festa{com_confeitaria} para começar o ano adoçado!',
   },
   {
     id: 'h1',
@@ -66,7 +79,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-02-14',
     country: 'EUA',
     messageTemplate:
-      "Olá, {nome}! 💖 O Valentine's Day está chegando! 🍫✨ Gostaria de encomendar um bolo especial ou doces artesanais da Carula Cake para comemorar?",
+      "Olá, {nome}! 💖 O Valentine's Day está chegando! 🍫✨ Gostaria de encomendar um bolo especial ou doces artesanais{da_confeitaria} para comemorar?",
   },
   {
     id: 'h1b',
@@ -74,7 +87,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-04-05',
     country: 'Universal',
     messageTemplate:
-      'Olá, {nome}! 🐰🍫 A Páscoa vem aí! Nossos ovos de colher, bolos de Páscoa e sobremesas especiais já estão com encomendas abertas na Carula Cake!',
+      'Olá, {nome}! 🐰🍫 A Páscoa vem aí! Nossos ovos de colher, bolos de Páscoa e sobremesas especiais já estão com encomendas abertas{na_confeitaria}!',
   },
   {
     id: 'h2',
@@ -82,7 +95,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-05-10',
     country: 'Universal',
     messageTemplate:
-      'Olá, {nome}! 🌸 O Dia das Mães está se aproximando! 💕 Surpreenda quem você ama com uma caixa de doces ou bolo especial da Carula Cake!',
+      'Olá, {nome}! 🌸 O Dia das Mães está se aproximando! 💕 Surpreenda quem você ama com uma caixa de doces ou bolo especial{da_confeitaria}!',
   },
   {
     id: 'h3',
@@ -90,7 +103,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-06-12',
     country: 'BR',
     messageTemplate:
-      'Olá, {nome}! ❤️ O Dia dos Namorados no Brasil está chegando! 🍰✨ Garanta sua caixa de doces ou bolo de festa com a Carula Cake!',
+      'Olá, {nome}! ❤️ O Dia dos Namorados no Brasil está chegando! 🍰✨ Garanta sua caixa de doces ou bolo de festa{com_confeitaria}!',
   },
   {
     id: 'h3b',
@@ -98,7 +111,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-06-24',
     country: 'BR',
     messageTemplate:
-      'Olá, {nome}! 🌽🔥 A época de Festa Junina chegou! Bolos caseiros de milho, fubá cremoso e paçoca fresquinhos da Carula Cake para o seu arraial!',
+      'Olá, {nome}! 🌽🔥 A época de Festa Junina chegou! Bolos caseiros de milho, fubá cremoso e paçoca fresquinhos{da_confeitaria} para o seu arraial!',
   },
   {
     id: 'h4',
@@ -106,7 +119,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-06-21',
     country: 'EUA',
     messageTemplate:
-      'Olá, {nome}! 👔 O Dia dos Pais (EUA) vem aí! ✨ Encomende um bolo delicioso da Carula Cake para presentear seu pai!',
+      'Olá, {nome}! 👔 O Dia dos Pais (EUA) vem aí! ✨ Encomende um bolo delicioso{da_confeitaria} para presentear seu pai!',
   },
   {
     id: 'h5',
@@ -114,7 +127,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-07-26',
     country: 'BR',
     messageTemplate:
-      'Olá, {nome}! 👵👴 O Dia dos Avós está chegando! 💕 Demonstre todo seu amor com os doces e bolos especiais da Carula Cake!',
+      'Olá, {nome}! 👵👴 O Dia dos Avós está chegando! 💕 Demonstre todo seu amor com os doces e bolos especiais{da_confeitaria}!',
   },
   {
     id: 'h6',
@@ -122,7 +135,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-08-09',
     country: 'BR',
     messageTemplate:
-      'Olá, {nome}! 👔 O Dia dos Pais no Brasil está chegando! 🎉 Garanta a sobremesa perfeita com a Carula Cake para o almoço em família!',
+      'Olá, {nome}! 👔 O Dia dos Pais no Brasil está chegando! 🎉 Garanta a sobremesa perfeita{com_confeitaria} para o almoço em família!',
   },
   {
     id: 'h6b',
@@ -130,7 +143,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-10-12',
     country: 'BR',
     messageTemplate:
-      'Olá, {nome}! 🎈🧸 O Dia das Crianças está se aproximando! Que tal encomendar um bolo divertido e colorido da Carula Cake para festejar?',
+      'Olá, {nome}! 🎈🧸 O Dia das Crianças está se aproximando! Que tal encomendar um bolo divertido e colorido{da_confeitaria} para festejar?',
   },
   {
     id: 'h6c',
@@ -146,7 +159,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-10-31',
     country: 'EUA',
     messageTemplate:
-      'Olá, {nome}! 🎃👻 Halloween se aproximando! Encomende cupcakes temáticos e bolos assustadoramente deliciosos na Carula Cake!',
+      'Olá, {nome}! 🎃👻 Halloween se aproximando! Encomende cupcakes temáticos e bolos assustadoramente deliciosos{na_confeitaria}!',
   },
   {
     id: 'h7',
@@ -154,7 +167,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-11-26',
     country: 'EUA',
     messageTemplate:
-      'Olá, {nome}! 🍂 O Thanksgiving está se aproximando! 🥧✨ Deixe sua ceia ainda mais gostosa com os bolos e sobremesas da Carula Cake!',
+      'Olá, {nome}! 🍂 O Thanksgiving está se aproximando! 🥧✨ Deixe sua ceia ainda mais gostosa com os bolos e sobremesas{da_confeitaria}!',
   },
   {
     id: 'h8',
@@ -162,7 +175,7 @@ export const UNIVERSAL_HOLIDAYS: UniversalHoliday[] = [
     date2026: '2026-12-25',
     country: 'Universal',
     messageTemplate:
-      'Olá, {nome}! 🎄✨ O Natal vem aí! Nossas encomendas para a ceia já estão abertas. Reserve seu bolo especial da Carula Cake com antecedência!',
+      'Olá, {nome}! 🎄✨ O Natal vem aí! Nossas encomendas para a ceia já estão abertas. Reserve seu bolo especial{da_confeitaria} com antecedência!',
   },
 ];
 
@@ -202,6 +215,7 @@ const DEFAULT_CUSTOMERS: Customer[] = [
 
 
 export const CustomersModule: React.FC = () => {
+  const { userProfile } = useAuth();
   const { customers: customersDoContexto, isLoading: isLoadingCustomers, error: customersError, addCustomer, updateCustomer, deleteCustomer, fetchCustomerPhoto } = useCustomers();
   const [searchTerm, setSearchTerm] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -453,15 +467,17 @@ export const CustomersModule: React.FC = () => {
       (eventTitle.toLowerCase() === 'aniversário' && (!eventTitleParam || eventTitleParam === customer.recurringEventTitle));
 
     let bodyMsg = '';
+    const nomeConfeitaria = userProfile?.nome_confeitaria || '';
+    const comConfeitaria = preencherConfeitaria('{com_confeitaria}', nomeConfeitaria);
 
     if (customMsgTemplate) {
-      bodyMsg = customMsgTemplate
+      bodyMsg = preencherConfeitaria(customMsgTemplate, nomeConfeitaria)
         .replace('{nome}', customer.name)
         .replace('{data_sem_ano}', dateFormatted);
     } else if (isCustomerOwnBirthday) {
-      bodyMsg = `Olá, ${customer.name}! 🎉🎂 Parabéns pelo seu aniversário! Que o seu novo ano venha recheado de paz, saúde e muitas alegrias! 💖✨ Para comemorar essa data tão especial, que tal garantir um bolo bem delicioso e personalizado com a Carula Cake?`;
+      bodyMsg = `Olá, ${customer.name}! 🎉🎂 Parabéns pelo seu aniversário! Que o seu novo ano venha recheado de paz, saúde e muitas alegrias! 💖✨ Para comemorar essa data tão especial, que tal garantir um bolo bem delicioso e personalizado${comConfeitaria}?`;
     } else {
-      bodyMsg = `Olá, ${customer.name}! ✨ Tudo bem? Vi que a data especial (${eventTitle}) está se aproximando (${dateFormatted})! 🎂 Gostaria de garantir sua encomenda de bolo ou doces com a Carula Cake para comemorar essa data?`;
+      bodyMsg = `Olá, ${customer.name}! ✨ Tudo bem? Vi que a data especial (${eventTitle}) está se aproximando (${dateFormatted})! 🎂 Gostaria de garantir sua encomenda de bolo ou doces${comConfeitaria} para comemorar essa data?`;
     }
 
     // Pure message strictly WITHOUT menu Canva link attached (as explicitly requested!)
