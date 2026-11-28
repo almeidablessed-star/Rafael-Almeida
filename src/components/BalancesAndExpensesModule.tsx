@@ -42,6 +42,8 @@ import CampoData from './CampoData';
  */
 type CofrinhoDeCompra = 'reposicao' | 'investimento' | 'lucro';
 
+const CHAVE_AVISO_COFRINHOS = 'carula_aviso_cofrinhos_visto';
+
 // `seloComputador`: o mesmo selo sem o emoji, para a versao computador (la os
 // emojis da interface sairam, como no desenho de docs/design/desktop-redesign).
 // No botao o computador usa o `filtro`, que ja e o nome sem emoji.
@@ -129,6 +131,13 @@ export const BalancesAndExpensesModule: React.FC<BalancesAndExpensesModuleProps>
   // Form state for quick expense logging
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<CofrinhoDeCompra>('reposicao');
+  const [avisoCofrinhosVisto, setAvisoCofrinhosVistoState] = useState(() => {
+    try { return localStorage.getItem(CHAVE_AVISO_COFRINHOS) === '1'; } catch { return false; }
+  });
+  const setAvisoCofrinhosVisto = (visto: boolean) => {
+    setAvisoCofrinhosVistoState(visto);
+    try { localStorage.setItem(CHAVE_AVISO_COFRINHOS, visto ? '1' : '0'); } catch { /* sem localStorage: some so nesta visita */ }
+  };
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(getTodayIso());
   const [showSuccessToast, setShowSuccessToast] = useState(false);
@@ -875,8 +884,34 @@ export const BalancesAndExpensesModule: React.FC<BalancesAndExpensesModuleProps>
     </>
   );
 
+  // Explicacao dos cofrinhos para quem chega: aparece ate o "Entendi" (guardado
+  // no aparelho). Na jornada de cliente nova (26/11) o "cofrinho" aparecia
+  // sem nenhuma explicacao, e o saldo negativo da 1a compra assustava.
+  const avisoCofrinhos = !avisoCofrinhosVisto && (
+    <div
+      className={pc ? undefined : 'mx-5'}
+      style={{ background: '#FFFFFF', border: '1.5px solid #E7D3EA', borderRadius: '18px', padding: pc ? '16px 18px' : '14px', fontFamily: "'Manrope', sans-serif", boxShadow: '0 6px 16px rgba(58,35,80,.06)' }}
+    >
+      <p style={{ margin: 0, fontSize: '13.5px', fontWeight: 800, color: '#3A2350' }}>Como funcionam os cofrinhos</p>
+      <p style={{ margin: '6px 0 0', fontSize: '12.5px', lineHeight: 1.5, color: '#5B4A6B' }}>
+        Cada venda que você recebe é dividida sozinha em partes: uma para <b>repor ingredientes e embalagens</b> (Reposição), uma para <b>investir</b> no negócio e uma de <b>lucro</b>.
+      </p>
+      <p style={{ margin: '6px 0 0', fontSize: '12.5px', lineHeight: 1.5, color: '#5B4A6B' }}>
+        Quando você compra algo, escolhe de qual cofrinho o dinheiro sai. No começo é normal ficar <b>negativo</b>: o primeiro estoque sai do seu bolso, e as vendas vão enchendo de novo.
+      </p>
+      <button
+        type="button"
+        onClick={() => setAvisoCofrinhosVisto(true)}
+        style={{ marginTop: '10px', padding: '8px 16px', borderRadius: '12px', border: 'none', background: '#6E3F72', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+      >
+        Entendi
+      </button>
+    </div>
+  );
+
   const conteudo = pc ? (
     <>
+      {avisoCofrinhos}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: '14px' }}>
         {totalDisponivel}
         {cofrinhosComputador}
@@ -889,6 +924,7 @@ export const BalancesAndExpensesModule: React.FC<BalancesAndExpensesModuleProps>
     </>
   ) : (
     <>
+      {avisoCofrinhos}
       {totalDisponivel}
       {cofrinhosCelular}
       {formularioCompra}
