@@ -470,7 +470,9 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
   // Common fields
   const [date, setDate] = useState<string>(getTodayIso());
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('zelle');
+  // Forma de pagamento padrao segue a moeda da conta: Zelle so existe nos EUA.
+  const pagamentoPadrao: PaymentMethod = currency === 'USD' ? 'zelle' : 'pix';
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(pagamentoPadrao);
   /**
    * Escolha da tela: Pendente (nada entrou), Sinal pago (entrou so o sinal) ou
    * Pago (entrou tudo). No banco vira `status_pagamento` + `valor_sinal`, como
@@ -491,7 +493,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     if (editingTransaction) {
       setType(editingTransaction.type);
       setDate(editingTransaction.date || getTodayIso());
-      setPaymentMethod(editingTransaction.paymentMethod || 'zelle');
+      setPaymentMethod(editingTransaction.paymentMethod || pagamentoPadrao);
       setPaymentStatus(
         editingTransaction.type === 'venda'
           ? situacaoPagamento(editingTransaction)
@@ -688,7 +690,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     } else {
       setType(initialType);
       setDate(getTodayIso());
-      setPaymentMethod('zelle');
+      setPaymentMethod(pagamentoPadrao);
       setPaymentStatus(null);
       setSupplier('');
       setLaborPeriod('diaria');
@@ -2233,11 +2235,15 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 600, color: '#7A6E80', display: 'block', marginBottom: '8px' }}>Forma de pagamento *</label>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '8px' }}>
-                      {[
+                      {(currency === 'USD' ? [
                         { id: 'zelle', label: '⚡ Zelle' },
                         { id: 'pix', label: '💸 Pix' },
                         { id: 'cash', label: '💵 Cash (dinheiro)' },
-                      ].map((item) => (
+                      ] : [
+                        { id: 'pix', label: '💸 Pix' },
+                        { id: 'cash', label: '💵 Dinheiro' },
+                        { id: 'zelle', label: '⚡ Zelle' },
+                      ]).map((item) => (
                         <button
                           key={item.id}
                           type="button"
