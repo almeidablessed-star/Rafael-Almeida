@@ -2250,6 +2250,21 @@ export const FichasTecnicasModule: React.FC<FichasTecnicasModuleProps> = ({
                                 </span>
                               </span>
                             </div>
+                            {/* Preco por unidade quando a receita rende varias unidades
+                                ou fatias: o sugerido e da receita inteira, e quem vende
+                                docinho por unidade nao achava esse numero. */}
+                            {(() => {
+                              const qtd = parseFloat(String(tamanho.rendimento || '').replace(',', '.'));
+                              if (!(qtd > 1) || !['unidades', 'fatias'].includes(selectedYieldUnit)) return null;
+                              const sing = selectedYieldUnit === 'fatias' ? 'fatia' : 'unidade';
+                              const base = preco > 0 ? preco : precoCalculado.precoSugerido;
+                              return (
+                                <div className="flex items-baseline justify-between" style={{ fontSize: '13px', fontWeight: 700, color: '#3A2350', paddingTop: '8px', borderTop: '1px dashed rgba(110,63,114,.25)' }}>
+                                  <span>Por {sing} ({qtd} {selectedYieldUnit} na receita)</span>
+                                  <span className="tabular-nums" style={{ fontWeight: 800 }}>{formatMoney(base / qtd)}</span>
+                                </div>
+                              );
+                            })()}
                             {/* Com um toque o sugerido vai para o campo do preco: o
                                 destaque e aqui embaixo, e o campo la em cima passava
                                 despercebido. */}
