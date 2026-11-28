@@ -39,14 +39,14 @@ const TOTAL_PASSOS = 9;
 
 /** Nomes curtos dos passos, para a lista do painel na versao computador. */
 const NOMES_PASSOS = [
-  'Seu pró-labore',
+  'Seu salário',
   'Valor da sua hora',
   'Dias de trabalho',
-  'Reset das metas',
+  'Período das metas',
   'Despesas do negócio',
-  'Meta de CMV',
-  'Meta de investimento',
-  'Meta de lucro',
+  'Ingredientes e embalagem',
+  'Investimento',
+  'Lucro',
   'Resumo',
 ];
 
@@ -88,7 +88,7 @@ const botaoSecundario =
  */
 const NotaSobreOPadrao: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p
-    className="p-2.5 rounded-xl border border-[#E6E1DB] bg-[#F6F2F5] text-[11px] leading-relaxed m-0"
+    className="p-2.5 rounded-xl border border-[#E6E1DB] bg-[#F6F2F5] text-[11px] leading-relaxed mt-0 mb-5"
     style={{ color: '5A4E46', fontFamily: "'Manrope', sans-serif" }}
   >
     {children}
@@ -249,13 +249,13 @@ export const EmpresaOnboardingFlow: React.FC = () => {
     setDespesas((atual) => atual.map((d, i) => (i === index ? { ...d, [campo]: valor } : d)));
 
   const exemploCmv = estrutura.valido
-    ? `Com seu faturamento necessário de ${formatCurrency(estrutura.faturamentoNecessario)}, isso significa aproximadamente ${formatCurrency(estrutura.cmvAmount)} por mês indo para ingredientes e embalagens.`
+    ? `Exemplo: num bolo de ${formatCurrency(100)}, ${formatCurrency(estrutura.cmvTargetPercent)} vão para ingredientes e embalagem.`
     : undefined;
   const exemploInvestimento = estrutura.valido
-    ? `Com seu faturamento necessário de ${formatCurrency(estrutura.faturamentoNecessario)}, isso significa aproximadamente ${formatCurrency(estrutura.investimentoAmount)} por mês de reserva para o negócio.`
+    ? `Exemplo: num bolo de ${formatCurrency(100)}, ${formatCurrency(estrutura.investmentTargetPercent)} ficam guardados para investir.`
     : undefined;
   const exemploLucro = estrutura.valido
-    ? `Com seu faturamento necessário de ${formatCurrency(estrutura.faturamentoNecessario)}, isso significa aproximadamente ${formatCurrency(estrutura.lucroAmount)} por mês de lucro para a empresa, além do que você recebe pelo seu trabalho.`
+    ? `Exemplo: num bolo de ${formatCurrency(100)}, ${formatCurrency(estrutura.profitTargetPercent)} ficam de lucro para a empresa, além do seu salário.`
     : undefined;
 
   // Conteudo de cada passo, igual no celular e no computador: so a moldura
@@ -271,10 +271,10 @@ export const EmpresaOnboardingFlow: React.FC = () => {
       {passo === 1 && (
         <div className="space-y-3">
           <h2 className={labelClass} style={{ color: '#241B2B' }}>Quanto você quer receber por mês pelo seu trabalho?</h2>
-          <CampoComAjuda microcopy="É quanto você quer receber pelo seu trabalho — nunca o lucro da empresa. São coisas diferentes." />
+          <CampoComAjuda microcopy="É o seu salário: o que você tira da confeitaria para você todo mês. O lucro é outra coisa — é o que sobra para o negócio crescer. Por isso o app separa os dois." />
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold" style={{ color: '#7A6E80', fontFamily: "'Manrope', sans-serif" }}>
-              Pró-labore mensal
+              Seu salário por mês
             </label>
             <div className="flex items-stretch overflow-hidden" style={{ borderRadius: '8px', border: '1px solid rgba(58,35,80,0.14)', background: '#FFFFFF' }}>
               <span
@@ -304,7 +304,12 @@ export const EmpresaOnboardingFlow: React.FC = () => {
       {passo === 2 && (
         <div className="space-y-3">
           <h2 className={labelClass} style={{ color: '#241B2B' }}>Quanto vale sua hora de trabalho?</h2>
-          <CampoComAjuda microcopy="Multiplicado pelas horas de cada receita, vira a mão de obra daquele produto — automaticamente, sem você fazer a conta." />
+          <CampoComAjuda microcopy="Em cada receita, o app multiplica esse valor pelas horas que você leva e soma no preço. É assim que o seu salário entra em cada produto." />
+          {monthlyIncomeTarget > 0 && (
+            <p className="text-[12px] p-2.5 rounded-xl bg-white border border-[#E6E1DB]" style={{ color: '#5B4A6B', fontFamily: "'Manrope', sans-serif", lineHeight: 1.5 }}>
+              Não sabe? Uma conta simples: {formatCurrency(monthlyIncomeTarget)} por mês ÷ 160 horas (8h por dia, 5 dias por semana) = <b>{formatCurrency(monthlyIncomeTarget / 160)} por hora</b>.
+            </p>
+          )}
           <CampoNumerico
             className={inputClass}
             value={horaTrabalho}
@@ -334,10 +339,13 @@ export const EmpresaOnboardingFlow: React.FC = () => {
           />
           <div className="p-3 rounded-xl border border-[#E6E1DB] bg-white">
             <p className="text-[10px] uppercase tracking-[0.05em]" style={{ color: '#7A6E80', fontFamily: "'Manrope', sans-serif", fontWeight: 800 }}>
-              Meta de referência — não é uma obrigação
+              Quantas horas você precisa trabalhar
             </p>
-            <p className="text-[13px] font-bold mt-1" style={{ color: '#241B2B', fontFamily: "'Manrope', sans-serif" }}>
-              {numeroComVirgula(metaHoras.horasPorMes, 1)}h/mês → {numeroComVirgula(metaHoras.horasPorSemana, 1)}h/semana → {numeroComVirgula(metaHoras.horasPorDia, 1)}h/dia
+            <p className="text-[12px] mt-1" style={{ color: '#5B4A6B', fontFamily: "'Manrope', sans-serif", lineHeight: 1.5 }}>
+              Para receber {formatCurrency(monthlyIncomeTarget)} cobrando {formatCurrency(horaTrabalho)} a hora, você precisa de <b>{numeroComVirgula(metaHoras.horasPorMes, 0)} horas no mês</b>. Trabalhando {workingDaysPerWeek} {workingDaysPerWeek === 1 ? 'dia' : 'dias'} por semana, dá cerca de <b>{numeroComVirgula(metaHoras.horasPorDia, 1)}h por dia</b>.
+            </p>
+            <p className="text-[11px] mt-1" style={{ color: '#9A8FA0', fontFamily: "'Manrope', sans-serif" }}>
+              É só uma referência, não uma obrigação.
             </p>
           </div>
           <div className="flex gap-2 pt-2">
@@ -353,8 +361,8 @@ export const EmpresaOnboardingFlow: React.FC = () => {
 
       {passo === 4 && (
         <div className="space-y-3">
-          <h2 className={labelClass} style={{ color: '#241B2B' }}>Com que frequência você quer resetar suas metas?</h2>
-          <CampoComAjuda microcopy="É de quanto em quanto tempo suas metas zeram e recomeçam. Não muda nenhum valor de venda, só o recorte com que você acompanha. Dá pra trocar depois em Minha Empresa." />
+          <h2 className={labelClass} style={{ color: '#241B2B' }}>De quanto em quanto tempo você quer acompanhar suas metas?</h2>
+          <CampoComAjuda microcopy="No Início, o app mostra quanto você já vendeu e quanto falta para bater a meta. Aqui você escolhe se essa conta recomeça toda semana, a cada quinzena ou todo mês. Dá para trocar depois em Minha Empresa." />
           <CustomSelect
             value={periodoReset}
             onChange={(v) => setPeriodoReset(v as PeriodoReset)}
@@ -367,7 +375,7 @@ export const EmpresaOnboardingFlow: React.FC = () => {
           />
           <div className="p-3 rounded-xl border border-[#E6E1DB] bg-white">
             <p className="text-[10px] uppercase tracking-[0.05em]" style={{ color: '#7A6E80', fontFamily: "'Manrope', sans-serif", fontWeight: 800 }}>
-              Sua meta de horas continua semanal
+              Suas horas, por semana
             </p>
             <p className="text-[13px] font-bold mt-1" style={{ color: '#241B2B', fontFamily: "'Manrope', sans-serif" }}>
               {numeroComVirgula(metaHoras.horasPorSemana, 1)}h/semana → {numeroComVirgula(metaHoras.horasPorDia, 1)}h/dia
@@ -517,9 +525,9 @@ export const EmpresaOnboardingFlow: React.FC = () => {
 
       {passo === 6 && (
         <div className="space-y-3">
-          <h2 className={labelClass} style={{ color: '#241B2B' }}>Meta de CMV (%)</h2>
+          <h2 className={labelClass} style={{ color: '#241B2B' }}>Quanto do preço vai para ingredientes e embalagem? (%)</h2>
           <CampoComAjuda
-            microcopy="Quanto do preço do bolo vai embora só com ingredientes e embalagem. Quanto menor, mais sobra pra você."
+            microcopy="De cada venda, essa parte serve para repor o que você usou. No app ela se chama Reposição. Quanto menor, mais sobra para você."
             exemploDinamico={exemploCmv}
             ariaLabelAjuda="Ver exemplo com os números da sua conta"
           />
@@ -545,7 +553,7 @@ export const EmpresaOnboardingFlow: React.FC = () => {
 
       {passo === 7 && (
         <div className="space-y-3">
-          <h2 className={labelClass} style={{ color: '#241B2B' }}>Meta de investimento (%)</h2>
+          <h2 className={labelClass} style={{ color: '#241B2B' }}>Quanto do preço guardar para investir? (%)</h2>
           <CampoComAjuda
             microcopy="Uma reserva pra comprar equipamento, fazer curso, crescer o negócio — sem tirar do seu bolso."
             exemploDinamico={exemploInvestimento}
@@ -573,7 +581,7 @@ export const EmpresaOnboardingFlow: React.FC = () => {
 
       {passo === 8 && (
         <div className="space-y-3">
-          <h2 className={labelClass} style={{ color: '#241B2B' }}>Meta de lucro (%)</h2>
+          <h2 className={labelClass} style={{ color: '#241B2B' }}>Quanto do preço fica de lucro? (%)</h2>
           <CampoComAjuda
             microcopy="O que sobra pra empresa, além do que você já recebe pelo seu trabalho."
             exemploDinamico={exemploLucro}
@@ -612,12 +620,19 @@ export const EmpresaOnboardingFlow: React.FC = () => {
             <div className="space-y-3">
               <div className="p-4 rounded-xl bg-white border border-[#E6E1DB] text-center">
                 <p className="text-[10px] uppercase tracking-[0.05em]" style={{ color: '#7A6E80', fontFamily: "'Manrope', sans-serif", fontWeight: 800 }}>Faturamento necessário</p>
-                <p className="font-serif-display text-[28px]" style={{ color: '#241B2B' }}>{formatCurrency(estrutura.faturamentoNecessario)}</p>
+                <p className="font-serif-display text-[28px]" style={{ color: '#241B2B' }}>{formatCurrency(estrutura.faturamentoNecessario)}<span className="text-[14px]" style={{ color: '#7A6E80' }}> por mês</span></p>
+                {periodoReset !== 'mensal' && (
+                  <p className="text-[13px] font-bold mt-1" style={{ color: '#6E3F72', fontFamily: "'Manrope', sans-serif" }}>
+                    {periodoReset === 'semanal'
+                      ? `≈ ${formatCurrency(estrutura.faturamentoNecessario * 12 / 52)} por semana`
+                      : `≈ ${formatCurrency(estrutura.faturamentoNecessario / 2)} por quinzena`}
+                  </p>
+                )}
               </div>
 
               <div className="rounded-xl border border-[#E6E1DB] bg-white overflow-hidden">
                 {[
-                  ['CMV / Reposição', estrutura.cmvTargetPercent, estrutura.cmvAmount],
+                  ['Reposição', estrutura.cmvTargetPercent, estrutura.cmvAmount],
                   ['Despesas da empresa', estrutura.custosPercent, estrutura.custosAmount],
                   ['Investimento', estrutura.investmentTargetPercent, estrutura.investimentoAmount],
                   ['Mão de obra', estrutura.maoDeObraPercent, estrutura.maoDeObraAmount],
@@ -630,6 +645,10 @@ export const EmpresaOnboardingFlow: React.FC = () => {
                   </div>
                 ))}
               </div>
+
+              <p className="text-[11.5px] px-1" style={{ color: '#7A6E80', fontFamily: "'Manrope', sans-serif", lineHeight: 1.5, margin: 0 }}>
+                No app você vai ver estes nomes: <b>Mão de obra</b> é o seu salário e <b>Reposição</b> é o que volta para ingredientes e embalagem.
+              </p>
 
               {precoMedioAtual != null && (
                 <p className="text-[11px] p-2.5 rounded-xl bg-white border border-[#E6E1DB]" style={{ color: '#7A6E80', fontFamily: "'Manrope', sans-serif" }}>
