@@ -7,6 +7,12 @@ interface PassoTour {
   texto: React.ReactNode;
   /** So o passo Produtos usa: pede pro ProdutosModule abrir direto no filtro Compras (ver `abaInicial` em ProdutosModule.tsx), em vez do default "Todos os Produtos". */
   abaProdutos?: 'compras';
+  /**
+   * `data-tour-id` de uma parte da tela para acender, em vez do botao do menu
+   * (ex.: as abas de Fichas, o botao Lancar Pedido). Se nao estiver visivel
+   * nesse tamanho de tela, o guia acende o botao do menu da aba.
+   */
+  alvo?: string;
 }
 
 const PASSOS: PassoTour[] = [
@@ -24,9 +30,28 @@ const PASSOS: PassoTour[] = [
       </>
     ),
   },
-  { tab: 'fichas', texto: 'Aqui você monta a receita de cada produto, usando os itens que cadastrou.' },
-  { tab: 'pedidos', texto: 'Aqui você lança as vendas, usando as fichas que criou.' },
-  { tab: 'dashboard', texto: 'Aqui você acompanha sua meta da semana e sua saúde financeira.' },
+  {
+    tab: 'fichas',
+    texto: 'Aqui você monta a receita de cada bolo com os ingredientes que cadastrou. O app soma o custo e sugere o preço de venda.',
+  },
+  {
+    tab: 'fichas',
+    alvo: 'fichas-abas',
+    texto: 'Vende bolo montado pela cliente? Cadastre massas, recheios e coberturas em abas separadas e monte o bolo na hora do pedido, com o preço somado sozinho.',
+  },
+  {
+    tab: 'pedidos',
+    texto: 'Seus pedidos ficam aqui pela data de entrega. Quando receber, marque como pago. Se ela pagou sinal, o app mostra quanto falta.',
+  },
+  {
+    tab: 'dashboard',
+    alvo: 'lancar-pedido',
+    texto: 'Fechou com a cliente? Toque aqui: escolha a ficha ou monte o bolo, a data de entrega e a forma de pagamento.',
+  },
+  {
+    tab: 'dashboard',
+    texto: 'Aqui você vê quanto entrou na semana, quanto falta para a sua meta e como cada venda se divide nos cofrinhos.',
+  },
 ];
 
 interface Retangulo {
@@ -36,6 +61,8 @@ interface Retangulo {
   height: number;
   /** O alvo esta no menu lateral do computador (MenuLateral), e nao no menu de baixo. */
   lateral: boolean;
+  /** O alvo e uma parte da tela (`alvo` do passo), e nao um botao de menu. */
+  conteudo: boolean;
 }
 
 interface TourPrimeirosPassosProps {
@@ -48,9 +75,9 @@ interface TourPrimeirosPassosProps {
 }
 
 /**
- * Tour guiado de 4 passos apontando para os icones do rodape, na ordem
- * pedagogica Produtos -> Fichas -> Pedidos -> Inicio (que NAO e a ordem
- * visual do rodape). O passo Produtos abre em "Todos os Produtos" e explica os
+ * Tour guiado de 6 passos, na ordem pedagogica Produtos -> Fichas -> abas de
+ * Fichas (Montar bolo) -> Pedidos -> botao Lancar Pedido -> Inicio. Os passos
+ * com `alvo` acendem uma parte da tela; os outros, o botao do menu. O passo Produtos abre em "Todos os Produtos" e explica os
  * dois caminhos: quem comprou agora lanca em Compras (o dinheiro sai do
  * cofrinho e o estoque sobe), quem ja tem em casa cadastra o produto com
  * "Quanto voce ja tem guardado" (estoque sem tirar dinheiro). Antes ele abria
@@ -74,16 +101,49 @@ export const TourPrimeirosPassos: React.FC<TourPrimeirosPassosProps> = ({ onNavi
   }, [passoAtual]);
 
   useLayoutEffect(() => {
+    // O mesmo data-tour-id pode existir em mais de um lugar (versao celular e
+    // computador montadas juntas); vale o primeiro que esta visivel.
+    const visivel = (id: string) =>
+      Array.from(document.querySelectorAll(`[data-tour-id="${id}"]`)).find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+
+    let raf = 0;
+    let tentativas = 0;
+    let rolou = false;
     const medir = () => {
-      const alvo = document.querySelector(`[data-tour-id="${passo.tab}"]`);
+      // A parte da tela so existe depois que a aba nova renderiza: tenta por
+      // alguns frames antes de cair no botao do menu.
+      const daTela = passo.alvo ? visivel(passo.alvo) : undefined;
+      if (passo.alvo && !daTela && tentativas++ < 20) {
+        raf = requestAnimationFrame(medir);
+        return;
+      }
+      const alvo = daTela || visivel(passo.tab);
       if (!alvo) return;
-      const r = alvo.getBoundingClientRect();
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height, lateral: !!alvo.closest('.menu-lateral') });
+      if (daTela && !rolou) {
+        rolou = true;
+        daTela.scrollIntoView({ block: 'center' });
+      }
+      // data-tour-recorte="filhos": acende so o que esta dentro (ex.: a fileira
+      // de abas tem folga interna para a sombra, que sobraria na luz).
+      let r: { top: number; left: number; width: number; height: number } = alvo.getBoundingClientRect();
+      if ((alvo as HTMLElement).dataset.tourRecorte === 'filhos') {
+        const filhos = Array.from(alvo.children).map((c) => c.getBoundingClientRect()).filter((c) => c.width > 0 && c.height > 0);
+        if (filhos.length) {
+          const top = Math.min(...filhos.map((c) => c.top));
+          const left = Math.max(Math.min(...filhos.map((c) => c.left)), 4);
+          const right = Math.min(Math.max(...filhos.map((c) => c.right)), window.innerWidth - 4);
+          const bottom = Math.max(...filhos.map((c) => c.bottom));
+          r = { top, left, width: right - left, height: bottom - top };
+        }
+      }
+      setRect({ top: r.top, left: r.left, width: r.width, height: r.height, lateral: !!alvo.closest('.menu-lateral'), conteudo: !!daTela && !daTela.closest('.menu-lateral') });
     };
 
-    // Um frame de folga para o navegador aplicar o novo activeTab (cor/negrito
-    // do icone) antes de medir — a posicao do botao em si nao muda, so o estilo.
-    const raf = requestAnimationFrame(medir);
+    // Um frame de folga para o navegador aplicar o novo activeTab antes de medir.
+    raf = requestAnimationFrame(medir);
     window.addEventListener('resize', medir);
     return () => {
       cancelAnimationFrame(raf);
@@ -98,7 +158,19 @@ export const TourPrimeirosPassos: React.FC<TourPrimeirosPassosProps> = ({ onNavi
   const margem = 16;
   // No celular o balao fica acima do menu de baixo, centrado no icone. No
   // computador o menu e lateral: o balao vai a direita do item, na altura dele.
-  const posicaoBalao: React.CSSProperties = rect.lateral
+  // Parte da tela: o balao vai embaixo dela se couber, senao em cima.
+  const cabeEmbaixo = rect.top + rect.height + 14 + 230 < window.innerHeight - 96;
+  const posicaoBalao: React.CSSProperties = rect.conteudo
+    ? {
+        left: Math.min(
+          Math.max(centroX - larguraBalao / 2, margem),
+          window.innerWidth - larguraBalao - margem
+        ),
+        ...(cabeEmbaixo
+          ? { top: rect.top + rect.height + 14 }
+          : { bottom: window.innerHeight - rect.top + 14 }),
+      }
+    : rect.lateral
     ? {
         left: rect.left + rect.width + 18,
         top: Math.min(Math.max(rect.top - 8, margem), window.innerHeight - 200),

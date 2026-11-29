@@ -1333,6 +1333,8 @@ export const FichasTecnicasModule: React.FC<FichasTecnicasModuleProps> = ({
         </div>
       )}
       <div
+        data-tour-id="fichas-abas"
+        data-tour-recorte="filhos"
         className={pc ? 'flex flex-wrap' : 'flex gap-2 overflow-x-auto'}
         style={pc ? { gap: '10px' } : { scrollbarWidth: 'none', padding: '6px 18px 26px', margin: '-6px -18px -22px' }}
         {...(pc ? { role: 'group', 'aria-label': 'Categorias' } : {})}

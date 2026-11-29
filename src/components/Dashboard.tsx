@@ -1008,6 +1008,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* 2. COMANDA TICKET BUTTON - "LANÇAR PEDIDO" */}
         <button
+          data-tour-id="lancar-pedido"
           onClick={() => onOpenAddModal('venda')}
           className="w-full relative overflow-hidden transition-all duration-250"
           style={{

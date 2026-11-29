@@ -47,6 +47,7 @@ export const MenuLateral: React.FC<MenuLateralProps> = ({ activeTab, onTabChange
 
     <button
       type="button"
+      data-tour-id="lancar-pedido"
       onClick={onLancarPedido}
       style={{
         position: 'relative',
