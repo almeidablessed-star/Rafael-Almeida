@@ -4,7 +4,7 @@ import { TabType } from '../../types';
 
 interface PassoTour {
   tab: TabType;
-  texto: string;
+  texto: React.ReactNode;
   /** So o passo Produtos usa: pede pro ProdutosModule abrir direto no filtro Compras (ver `abaInicial` em ProdutosModule.tsx), em vez do default "Todos os Produtos". */
   abaProdutos?: 'compras';
 }
@@ -12,8 +12,17 @@ interface PassoTour {
 const PASSOS: PassoTour[] = [
   {
     tab: 'produtos',
-    texto: 'Já comprou algo pra usar nos seus bolos? Lance aqui — o produto e o estoque são criados automaticamente.',
-    abaProdutos: 'compras',
+    texto: (
+      <>
+        Aqui ficam seus ingredientes e embalagens.
+        <span style={{ display: 'block', marginTop: 8 }}>
+          Comprou agora? Lance em <b style={{ fontWeight: 800 }}>Compras</b>: o dinheiro sai do cofrinho e o estoque sobe sozinho.
+        </span>
+        <span style={{ display: 'block', marginTop: 8 }}>
+          Já tem em casa? Cadastre em <b style={{ fontWeight: 800 }}>Todos os Produtos</b> e diga quanto tem guardado.
+        </span>
+      </>
+    ),
   },
   { tab: 'fichas', texto: 'Aqui você monta a receita de cada produto, usando os itens que cadastrou.' },
   { tab: 'pedidos', texto: 'Aqui você lança as vendas, usando as fichas que criou.' },
@@ -41,11 +50,13 @@ interface TourPrimeirosPassosProps {
 /**
  * Tour guiado de 4 passos apontando para os icones do rodape, na ordem
  * pedagogica Produtos -> Fichas -> Pedidos -> Inicio (que NAO e a ordem
- * visual do rodape). O passo Produtos aponta pro mesmo icone de sempre, mas
- * pede pro ProdutosModule abrir ja no filtro Compras — lancar uma compra cria
- * o produto, com estoque e financeiro corretos, numa acao so, em vez de
- * ensinar o cadastro direto (que so cria uma referencia de custo, sem
- * estoque nem compra real). Sem lib externa: o "spotlight" e so um box-shadow
+ * visual do rodape). O passo Produtos abre em "Todos os Produtos" e explica os
+ * dois caminhos: quem comprou agora lanca em Compras (o dinheiro sai do
+ * cofrinho e o estoque sobe), quem ja tem em casa cadastra o produto com
+ * "Quanto voce ja tem guardado" (estoque sem tirar dinheiro). Antes ele abria
+ * direto em Compras e quem ja tinha ingrediente em casa lancava uma compra que
+ * nao aconteceu. `abaProdutos` continua disponivel para um passo que precise
+ * abrir um filtro especifico. Sem lib externa: o "spotlight" e so um box-shadow
  * gigante no recorte do icone, e o balao usa os mesmos tokens de cor/fonte
  * do resto do app.
  */
