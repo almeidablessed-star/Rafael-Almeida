@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, HelpCircle } from 'lucide-react';
+import { TUTORIAIS } from '../utils/tutoriais';
+import { VideoTutorial } from './VideoTutorial';
 
 interface GlossaryModalProps {
   isOpen: boolean;
@@ -51,6 +53,8 @@ const TERMOS: { termo: string; explicacao: string }[] = [
 ];
 
 export const GlossaryModal: React.FC<GlossaryModalProps> = ({ isOpen, onClose }) => {
+  // Indice do video aberto (os 5 tutoriais em sequencia, a partir do tocado).
+  const [video, setVideo] = useState<number | null>(null);
   if (!isOpen) return null;
 
   return createPortal(
@@ -73,10 +77,10 @@ export const GlossaryModal: React.FC<GlossaryModalProps> = ({ isOpen, onClose })
             </div>
             <div>
               <h3 id="glossaryModalTitle" className="font-brand font-bold text-base text-neutral-900">
-                Glossário
+                Ajuda
               </h3>
               <p className="text-xs text-neutral-500">
-                O que cada termo financeiro significa
+                Vídeos curtos e o que cada termo significa
               </p>
             </div>
           </div>
@@ -89,6 +93,27 @@ export const GlossaryModal: React.FC<GlossaryModalProps> = ({ isOpen, onClose })
         </div>
 
         <div className="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: '#A85E86', fontFamily: "'Manrope', sans-serif" }}>
+            Vídeos curtos
+          </p>
+          {TUTORIAIS.map((t, i) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setVideo(i)}
+              className="w-full flex items-center gap-3 p-3 rounded-xl border text-left cursor-pointer"
+              style={{ background: '#FFFFFF', borderColor: '#E6E1DB', fontFamily: "'Manrope', sans-serif" }}
+            >
+              <span className="flex-none flex items-center justify-center rounded-full" style={{ width: 30, height: 30, background: '#3A2350' }}>
+                <svg width="10" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1l7 4-7 4z" fill="#F5B9C6" /></svg>
+              </span>
+              <span className="flex-1 min-w-0 text-[13px] font-bold" style={{ color: '#241B2B' }}>{t.titulo}</span>
+              <span className="flex-none text-[12px] font-semibold" style={{ color: '#7A6E80' }}>{t.segundos} s</span>
+            </button>
+          ))}
+          <p className="text-[11px] font-bold uppercase tracking-wider pt-2" style={{ color: '#A85E86', fontFamily: "'Manrope', sans-serif" }}>
+            Glossário
+          </p>
           {TERMOS.map(({ termo, explicacao }) => (
             <div
               key={termo}
@@ -111,6 +136,7 @@ export const GlossaryModal: React.FC<GlossaryModalProps> = ({ isOpen, onClose })
           ))}
         </div>
       </div>
+      {video !== null && <VideoTutorial videos={TUTORIAIS} inicial={video} onClose={() => setVideo(null)} />}
     </div>,
     document.body
   );

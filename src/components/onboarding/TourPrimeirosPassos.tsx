@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TabType } from '../../types';
+import { Tutorial, tutoriaisPorId } from '../../utils/tutoriais';
+import { VideoTutorial } from '../VideoTutorial';
 
 interface PassoTour {
   tab: TabType;
@@ -13,11 +15,14 @@ interface PassoTour {
    * nesse tamanho de tela, o guia acende o botao do menu da aba.
    */
   alvo?: string;
+  /** Videos curtos opcionais (utils/tutoriais.ts); so carregam se a pessoa tocar em "Ver". */
+  videos?: Tutorial['id'][];
 }
 
 const PASSOS: PassoTour[] = [
   {
     tab: 'produtos',
+    videos: ['produtos', 'compra', 'estoque'],
     texto: (
       <>
         Aqui ficam seus ingredientes e embalagens.
@@ -32,6 +37,7 @@ const PASSOS: PassoTour[] = [
   },
   {
     tab: 'fichas',
+    videos: ['ficha'],
     texto: 'Aqui você monta a receita de cada bolo com os ingredientes que cadastrou. O app soma o custo e sugere o preço de venda.',
   },
   {
@@ -46,6 +52,7 @@ const PASSOS: PassoTour[] = [
   {
     tab: 'dashboard',
     alvo: 'lancar-pedido',
+    videos: ['pedido'],
     texto: 'Fechou com a cliente? Toque aqui: escolha a ficha ou monte o bolo, a data de entrega e a forma de pagamento.',
   },
   {
@@ -90,8 +97,10 @@ interface TourPrimeirosPassosProps {
 export const TourPrimeirosPassos: React.FC<TourPrimeirosPassosProps> = ({ onNavigateToTab, onSolicitarAbaProdutos, onFinish }) => {
   const [passoAtual, setPassoAtual] = useState(0);
   const [rect, setRect] = useState<Retangulo | null>(null);
+  const [videoAberto, setVideoAberto] = useState(false);
 
   const passo = PASSOS[passoAtual];
+  const videosDoPasso = tutoriaisPorId(passo.videos ?? []);
   const ultimoPasso = passoAtual === PASSOS.length - 1;
 
   useEffect(() => {
@@ -251,6 +260,23 @@ export const TourPrimeirosPassos: React.FC<TourPrimeirosPassosProps> = ({ onNavi
             {passo.texto}
           </p>
 
+          {videosDoPasso.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setVideoAberto(true)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 12, padding: '7px 12px 7px 8px',
+                background: '#F3E9F3', border: 'none', borderRadius: 999, cursor: 'pointer',
+                fontFamily: 'inherit', fontSize: 12.5, fontWeight: 800, color: '#6E3F72',
+              }}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: '50%', background: '#3A2350' }}>
+                <svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1l7 4-7 4z" fill="#F5B9C6" /></svg>
+              </span>
+              {videosDoPasso.length > 1 ? `Ver ${videosDoPasso.length} vídeos curtos` : `Ver em ${videosDoPasso[0].segundos} segundos`}
+            </button>
+          )}
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
             <button
               onClick={() => (ultimoPasso ? onFinish() : setPassoAtual((p) => p + 1))}
@@ -270,6 +296,8 @@ export const TourPrimeirosPassos: React.FC<TourPrimeirosPassosProps> = ({ onNavi
           </div>
         </motion.div>
       </AnimatePresence>
+
+      {videoAberto && <VideoTutorial videos={videosDoPasso} onClose={() => setVideoAberto(false)} />}
     </div>
   );
 };

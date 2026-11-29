@@ -640,7 +640,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <AtalhoDoTopo rotulo="Dados" titulo="Baixar Dados" onClick={onOpenBackupModal}>
               <Download size={18} strokeWidth={1.9} aria-hidden="true" />
             </AtalhoDoTopo>
-            <AtalhoDoTopo rotulo="Ajuda" titulo="Glossário" onClick={onOpenGlossaryModal}>
+            <AtalhoDoTopo rotulo="Ajuda" titulo="Vídeos e glossário" onClick={onOpenGlossaryModal}>
               <HelpCircle size={18} strokeWidth={1.9} aria-hidden="true" />
             </AtalhoDoTopo>
             <span aria-hidden="true" style={{ width: '1px', height: '42px', margin: '0 6px', background: 'rgba(58,35,80,0.1)' }} />
